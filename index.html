@@ -358,4 +358,17 @@ if(mobile){
 
 init();
 
-</script></html>
+</script><script>
+(() => {
+  if (location.protocol !== 'https:') return;
+  const token = location.hostname === 'yeargrid.pages.dev' ? '15e20184542143778f08787404d726c1' :
+    location.hostname === 'arvoye.github.io' && location.pathname.startsWith('/yeargrid/') ? '7411f87b43054db7b93276a8de24c7b6' : null;
+  if (!token) return;
+  const beacon = document.createElement('script');
+  beacon.type = 'module';
+  beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  beacon.setAttribute('data-cf-beacon', JSON.stringify({token}));
+  document.head.appendChild(beacon);
+})();
+</script>
+</html>
