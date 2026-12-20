@@ -1,0 +1,119 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>拾年 · 年度九宫格</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172d49;font:15px/1.6 system-ui,sans-serif}header,main,footer{max-width:1090px;margin:auto;padding:20px}header,.row,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{padding-bottom:0}strong{font-size:21px;letter-spacing:1px}small,p,summary{color:#5c718a;font-size:13px}p{margin:8px 0}b{font-size:15px}.push{margin-left:auto}main{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;align-items:start;padding-bottom:115px}section,aside,dialog{background:white;border-radius:21px;padding:20px;box-shadow:0 6px 32px #15396109;border:1px solid #e3eaf3;min-width:0}button,input,select,.link,a{font:inherit;border:none;border-radius:10px;padding:9px 12px;color:#294769;background:#edf3fa;max-width:100%;min-width:0;cursor:pointer;text-decoration:none}button:hover,a:hover{filter:brightness(.95)}button:disabled{opacity:.45;cursor:default}.primary,.on{background:#285fc9;color:white}.primary{font-weight:600}.wide{flex:1}#year{width:85px;font-weight:700;font-size:17px}#stage{margin:15px 0 10px;border-radius:4px}#grid{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));grid-template-columns:repeat(3,1fr);gap:1.1%;aspect-ratio:1;background:#fff}#grid>div{display:grid;grid-template-columns:repeat(3,1fr);min-width:0;min-height:0;grid-template-rows:repeat(3,1fr)}#grid button,#pool button{padding:0;border-radius:0;position:relative;overflow:hidden;background:#acc4de;color:#456584;font-size:11px;font-variant-numeric:tabular-nums}#grid button:nth-child(even){background:#bdd1e6}canvas{display:block;width:100%;height:100%}.mark:after{content:'◆';position:absolute;top:2px;right:2px;color:white;background:#183963bb;padding:0 3px;border-radius:4px}.sel{outline:3px solid #ffb43c;outline-offset:-3px;z-index:1}#pool{display:flex;gap:5px;overflow:auto;margin:10px 0}#pool button{flex:0 0 64px;height:64px;border-radius:8px}hr{border:0;border-top:1px solid #e8edf4;margin:17px 0}summary{cursor:pointer;padding:8px 0;font-weight:600}#colors button,input[type=color]{padding:0;width:28px;height:28px;border:1px solid #ccd7e3;border-radius:50%;overflow:hidden}#hex{width:92px;padding:5px}#colors{margin:10px 0}footer{position:fixed;bottom:0;left:0;right:0;background:#fffffff5;border:1px solid #e0e7f1;border-radius:18px 18px 0 0;z-index:5;padding:13px 20px}dialog{width:min(94vw,460px);color:inherit;max-height:90dvh}dialog::backdrop{background:#12264088}#crop{touch-action:none;width:min(100%,50vh);aspect-ratio:1;height:auto;margin:12px auto;cursor:move}input[type=range]{width:100%}#hint{color:#2256ad}#bar{height:5px;background:#e7edf5;border-radius:5px;margin:10px 0}#fill{height:100%;background:#3874e0;border-radius:5px}#downloads{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}#downloads a{padding:6px 10px}h3{margin:0 0 10px}#logo{background:#265bc1;color:white;border-radius:11px;width:37px;text-align:center;line-height:37px;font-size:25px}
+@media(max-width:760px){main{display:block;padding:10px 10px 125px}header,footer{padding:10px 13px}aside,section{padding:13px;border-radius:16px}aside{margin-top:10px}button,select{padding:9px;font-size:14px}.row{gap:6px}header small{display:none}#grid button{font-size:10px}#stage{margin-top:10px}footer{padding-bottom:calc(10px + env(safe-area-inset-bottom))}}
+</style>
+<header><span id=logo>▦</span><strong>拾年</strong><small>年度照片九宫格</small><button class=push id=undo>撤销</button><button id=redo>重做</button></header>
+<main><section>
+<div class=row><input id=year type=number min=1000 max=9999 value=2026 aria-label=年份><b id=count></b><select class=push id=view><option>编辑</option><option>成品</option><option>朋友圈 · 浅色</option><option>朋友圈 · 深色</option></select></div>
+<div id=stage><div id=grid></div></div>
+<div id=bar><div id=fill></div></div><div class=row><b id=remaining></b><small class=push id=total></small></div>
+<p id=hint></p><div class=row id=actions></div>
+<div class=row style="margin-top:12px"><button class="primary wide" id=add>＋ 添加照片</button><button id=mix>随机排列</button><button id=edit>编辑留白</button></div>
+<input hidden type=file multiple accept="image/*" id=files>
+</section><aside>
+<div class=row><b>自动排列</b><small class=push>保留已锁定的位置</small></div>
+<div class=row style="margin-top:10px"><select id=sort class=wide><option>导入顺序</option><option>拍摄时间</option><option>色彩渐变</option><option>色彩均衡</option><option>由暗到亮</option><option>随机打乱</option></select><button id=apply>应用</button></div>
+<p>仅排列已上图的照片。时间优先读取 JPEG 拍摄日期，缺失时用文件修改时间。</p><hr>
+<b>年份颜色</b><div class=row id=colors><input type=color id=color><input id=hex maxlength=7 aria-label=色值></div>
+<details><summary>自定义模板与年份</summary><p>年份取后两位。开启编辑留白后点格子切换，移出的照片会回到待选区。</p><div class=row><button id=reset>恢复年份</button><button id=saveMask>保存模板</button><button id=loadMask>使用模板</button></div></details><hr>
+<div class=row><b id=pooltitle>待选照片</b><button class=push id=auto>补齐空位</button></div><div id=pool></div><p id=pooltip>多选的照片会留在这里。先点画布格子，再点待选照片即可替换。</p><hr>
+<b>导出设置</b><div class=row style="margin-top:10px"><select id=size class=wide><option>1080</option><option>2160</option><option selected>3240</option><option>4320</option><option value=0>自定义</option></select><input hidden id=custom type=number value=2700 style="width:90px"> px / 张</div><p id=estimate></p><p>原片取景，PNG 无损编码。预览间距不会写入图片。手机内存不足时可选 2160。</p>
+<details><summary>草稿与备份</summary><p id=status>正在检查本地草稿…</p><p>照片仅在本机处理。浏览器可能清理缓存，重要作品请备份，备份包含所有原片。</p><div class=row><button id=backup>备份工程</button><button id=restore>导入工程</button><button id=clear>清空作品</button></div><input hidden type=file id=project accept=".yeargrid"></details>
+</aside></main>
+<footer><small style="font:italic 14px Georgia;color:#526887">by arvoye</small><small class=wide id=foot></small><button id=exportBtn class=primary>导出作品 ↗</button></footer>
+<dialog id=editor><b>调整取景</b><canvas id=crop width=600 height=600></canvas><small>拖动移动 · 双指或滚轮缩放</small><input id=zoom type=range min=1 max=5 step=.01><div class=row><button id=rotate>旋转</button><button id=origin>重置</button><button class=push onclick="editor.close()">取消</button><button id=done class=primary>确定</button></div></dialog>
+<dialog id=out><div class=row><h3>保存作品</h3><button class=push onclick="out.close()">关闭</button></div><p>按 01 → 09 顺序发布。可打包下载，或选下方编号单独生成。</p><div class=row><button id=zipBtn class=primary>生成九张 ZIP</button><button id=whole>生成完整方图</button></div><div class=row id=singles style="margin-top:12px"></div><p id=progress></p><div id=downloads></div></dialog>
+<dialog id=busy><b id=msg></b></dialog>
+<script>
+'use strict';
+const $=s=>document.getElementById(s),btn=(s,f)=>{let b=document.createElement('button');b.textContent=s;b.onclick=f;return b},range=n=>Array.from({length:n},(_,i)=>i),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const digits=['7555557','2622227','7117447','7117117','5557111','7447117','7447557','7111222','7557557','7557117'];
+function mask(y){return range(81).map(i=>{let x=i%9,r=Math.floor(i/9)-1;return !!(x%4&&r>=0&&r<7&&(digits[String(y)[x<4?2:3]][r]&(4>>(x%4-1))))})}
+const fresh=()=>({year:2026,bg:'#ffffff',m:mask(2026),a:Array(81).fill(null),pics:[],template:null}),base=()=>({x:.5,y:.5,z:1,r:0});
+let s=fresh(),assets=new Map(),past=[],future=[],sel=-1,editing=false,db,timer,urls=[],target=-1;
+const slots=()=>range(81).filter(i=>!s.m[i]),poolIds=()=>s.pics.map(p=>p.id).filter(id=>!s.a.includes(id)),photo=id=>s.pics.find(p=>p.id===id);
+function change(f){past.push(structuredClone(s));if(past.length>40)past.shift();future=[];f();sel=-1;draw();save()}
+function historyMove(a,b){if(!a.length)return;b.push(s);s=a.pop();sel=-1;draw();save()}
+$('undo').onclick=()=>historyMove(past,future);$('redo').onclick=()=>historyMove(future,past);
+function paint(c,img,p,x,y,n){let w=img.width,h=img.height,l=Math.min(w,h)/p.z;c.save();c.translate(x+n/2,y+n/2);c.rotate(p.r*Math.PI/2);c.imageSmoothingQuality='high';c.drawImage(img,(w-l)*p.x,(h-l)*p.y,l,l,-n/2,-n/2,n,n);c.restore()}
+function thumb(b,id){let cv=document.createElement('canvas');cv.width=cv.height=140;paint(cv.getContext('2d'),assets.get(id).thumb,photo(id),0,0,140);b.append(cv)}
+function draw(){
+let v=$('view').selectedIndex,st=$('stage'),g=$('grid'),a=slots(),used=a.filter(i=>s.a[i]).length,missing=a.length-used,q=poolIds();
+$('year').value=s.year;$('hex').value=$('color').value=s.bg;$('undo').disabled=!past.length;$('redo').disabled=!future.length;
+$('count').textContent=used+' / '+a.length+' 张';$('remaining').textContent=missing?'还差 '+missing+' 张':'已排满';$('total').textContent='已导入 '+s.pics.length+' 张';$('fill').style.width=100*used/(a.length||1)+'%';$('foot').textContent=missing?'待填 '+missing+' 格':'9 张 · 无损 PNG';$('exportBtn').disabled=!!missing;
+st.style.padding=v>1?'6%':'0';g.style.background=st.style.background=v===3?'#191919':'#fff';g.style.gap=v===1?'0':'1.1%';g.replaceChildren();
+let blocks=range(9).map(()=>g.appendChild(document.createElement('div')));
+for(let i=0;i<81;i++){let b=btn('',()=>pick(i)),id=s.a[i];blocks[Math.floor(i/27)*3+Math.floor(i%9/3)].append(b);b.setAttribute('aria-label','格子 '+(i+1));b.dataset.i=i;
+if(s.m[i])b.style.background=s.bg;else if(id){thumb(b,id);if(!v&&photo(id).lock)b.className='mark'}else if(!v)b.textContent=String(a.indexOf(i)+1).padStart(2,'0');else b.style.background='#d5dfeb';
+if(i===sel&&!v)b.classList.add('sel');if(v)b.disabled=true;if(v)b.style.opacity=1;if(v)b.style.pointerEvents='none'}
+$('edit').className=editing?'on':'';$('edit').textContent=editing?'完成留白':'编辑留白';
+$('hint').textContent=v?'预览模式 · 返回编辑可调整照片':editing?'点任意格切换留白与照片。':sel>=0?'再点一个照片格交换位置，或从待选区替换。':'点照片调整取景、锁定或换位。点空格可指定起始位置。';
+let act=$('actions');act.replaceChildren();if(sel>=0){let id=s.a[sel];if(id)act.append(btn('取景',()=>openCrop(id)),btn(photo(id).lock?'解锁':'锁定',()=>change(()=>photo(id).lock=!photo(id).lock)),btn('移到待选',()=>change(()=>{photo(id).lock=false;s.a[sel]=null})));act.append(btn('选照片',()=>choose(sel)),btn('取消',()=>{sel=-1;draw()}))}
+$('pooltitle').textContent='待选照片 · '+q.length;$('pool').replaceChildren();for(let id of q){let b=btn('',()=>{let i=sel>=0?sel:a.find(j=>!s.a[j]);if(i==null)return alert('请先选择要替换的格子');change(()=>{if(s.a[i])photo(s.a[i]).lock=false;s.a[i]=id})});thumb(b,id);$('pool').append(b)}
+$('auto').disabled=!missing||!q.length;$('loadMask').disabled=!s.template;estimate()}
+function pick(i){if(editing)return change(()=>{s.m[i]=!s.m[i];if(s.a[i])photo(s.a[i]).lock=false;s.a[i]=null});if(s.m[i])return;
+if(sel===i)sel=-1;else if(sel<0)sel=i;else{if([i,sel].some(j=>photo(s.a[j])?.lock))return alert('请先解锁');return change(()=>[s.a[i],s.a[sel]]=[s.a[sel],s.a[i]])}draw()}
+$('view').onchange=()=>{sel=-1;editing=false;draw()};$('edit').onclick=()=>{$('view').selectedIndex=0;editing=!editing;sel=-1;draw()};
+function fill(ids=poolIds()){for(let i of slots())if(!s.a[i]&&ids.length)s.a[i]=ids.shift()}
+function layout(m,y){change(()=>{s.year=y;s.m=m;let moved=[];m.forEach((blank,i)=>{if(blank&&s.a[i]){moved.push(s.a[i]);photo(s.a[i]).lock=false;s.a[i]=null}});fill(moved);fill()})}
+$('year').onchange=e=>{let y=+e.target.value;if(Number.isInteger(y)&&y>=1000&&y<=9999)layout(mask(y),y);else draw()};
+$('reset').onclick=()=>layout(mask(s.year),s.year);$('saveMask').onclick=()=>change(()=>s.template=s.m.slice());$('loadMask').onclick=()=>layout(s.template.slice(),s.year);$('auto').onclick=()=>change(()=>fill());
+function color(c){if(/^#[0-9a-f]{6}$/i.test(c))change(()=>s.bg=c);else draw()}
+for(let c of ['#ffffff','#191919','#fff2dd','#d9ebff','#d9efdf','#f5d9df'].reverse()){let b=btn('',()=>color(c));b.style.background=c;b.title=c;$('colors').prepend(b)}
+$('color').onchange=$('hex').onchange=e=>color(e.target.value);
+function arrange(k){change(()=>{let cells=slots().filter(i=>s.a[i]&&!photo(s.a[i]).lock),ps=cells.map(i=>photo(s.a[i]));
+if(k===5){for(let i=ps.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ps[i],ps[j]]=[ps[j],ps[i]]}}
+else ps.sort((a,b)=>k===0?s.pics.indexOf(a)-s.pics.indexOf(b):k===1?a.time-b.time:k===4?a.light-b.light:a.hue-b.hue||a.light-b.light);
+if(k===3){let list=[];while(ps.length)list.push(ps.splice(Math.floor(ps.length*.5),1)[0],...ps.splice(0,1));ps=list}
+cells.forEach((i,j)=>s.a[i]=ps[j].id)})}
+$('mix').onclick=()=>arrange(5);$('apply').onclick=()=>arrange($('sort').selectedIndex);
+async function exif(f){try{let d=new DataView(await f.slice(0,131072).arrayBuffer());if(d.getUint16(0)!==65496)return;for(let o=2;o<d.byteLength-10;){let t=d.getUint16(o),n=d.getUint16(o+2);if(n<2||t===65498)return;if(t===65505&&d.getUint32(o+4)===0x45786966){let a=o+10,l=d.getUint16(a)===0x4949,u=i=>d.getUint16(i,l),v=i=>d.getUint32(i,l);function find(off,key){let h=a+off;for(let i=0;i<u(h);i++){let j=h+2+i*12;if(u(j)===key)return v(j+8)}}let p=find(v(a+4),34665);if(!p)return;let b=find(p,36867);if(!b)return;let z=String.fromCharCode(...new Uint8Array(d.buffer,a+b,19)).match(/\d+/g);return +new Date(z[0],z[1]-1,...z.slice(2))}o+=n+2}}catch{}}
+async function digest(f){if(!globalThis.crypto?.subtle){let a=new Uint8Array(await f.arrayBuffer()),c=0;for(let x of a)c=table[(c^x)&255]^(c>>>8);return f.size+"-"+c}let a=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return Array.from(new Uint8Array(a),x=>x.toString(16).padStart(2,'0')).join('')}
+async function make(f,id){let im=await createImageBitmap(f),cv=document.createElement('canvas'),scale=Math.min(1,520/Math.max(im.width,im.height));cv.width=Math.max(1,Math.round(im.width*scale));cv.height=Math.max(1,Math.round(im.height*scale));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);im.close();
+let tiny=document.createElement('canvas');tiny.width=tiny.height=1;let c=tiny.getContext('2d');c.drawImage(cv,0,0,1,1);let [r,g,b]=c.getImageData(0,0,1,1).data;
+assets.set(id,{file:f,thumb:cv});return {id,...base(),light:r*.299+g*.587+b*.114,hue:(Math.atan2(1.732*(g-b),2*r-g-b)+Math.PI*2)%(Math.PI*2),time:await exif(f)||f.lastModified||0}}
+function choose(i=-1){target=i;$('files').click()}
+$('add').onclick=()=>choose();$('busy').oncancel=e=>e.preventDefault();
+async function work(fn){$('msg').textContent='准备中…';$('busy').showModal();try{await fn()}catch(e){alert('处理失败 · '+e.message)}finally{$('busy').close()}}
+$('files').onchange=e=>{let fs=[...e.target.files];e.target.value='';if(!fs.length)return;work(async()=>{let list=[],seen=new Set(s.pics.map(p=>p.id)),dup=0,fail=0;
+for(let [i,f] of fs.entries()){$('msg').textContent='读取照片 '+(i+1)+' / '+fs.length;let id=await digest(f);if(seen.has(id)){dup++;continue}try{list.push(await make(f,id));seen.add(id)}catch{fail++}}
+if(list.length)change(()=>{s.pics.push(...list);let ids=list.map(p=>p.id);if(target>=0){if(s.a[target])photo(s.a[target]).lock=false;s.a[target]=ids.shift()}fill(ids);editing=false;$('view').selectedIndex=0});
+if(dup||fail)alert('已添加 '+list.length+' 张，跳过重复 '+dup+' 张，无法解码 '+fail+' 张。')})}
+let cp,img,points=new Map(),cropId;
+function renderCrop(){paint($('crop').getContext('2d'),img,cp,0,0,600);$('zoom').value=cp.z}
+function openCrop(id){cropId=id;cp={...photo(id)};img=assets.get(id).thumb;points.clear();$('editor').showModal();renderCrop()}
+$('origin').onclick=()=>{Object.assign(cp,base());renderCrop()};$('rotate').onclick=()=>{cp.r=(cp.r+1)%4;renderCrop()};$('zoom').oninput=e=>{cp.z=+e.target.value;renderCrop()};
+let cv=$('crop');cv.onwheel=e=>{e.preventDefault();cp.z=clamp(cp.z-e.deltaY*.002,1,5);renderCrop()};cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);points.set(e.pointerId,e)};cv.onlostpointercapture=e=>points.delete(e.pointerId);
+cv.onpointermove=e=>{let prev=points.get(e.pointerId);if(!prev)return;points.set(e.pointerId,e);let other=[...points.values()].find(p=>p!==e);if(other){let dist=p=>Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY);cp.z=clamp(cp.z*dist(e)/(dist(prev)||1),1,5)}
+else{let dx=e.clientX-prev.clientX,dy=e.clientY-prev.clientY;for(let i=0;i<cp.r;i++)[dx,dy]=[dy,-dx];let l=Math.min(img.width,img.height)/cp.z;if(img.width>l)cp.x=clamp(cp.x-dx*l/cv.clientWidth/(img.width-l),0,1);if(img.height>l)cp.y=clamp(cp.y-dy*l/cv.clientWidth/(img.height-l),0,1)}renderCrop()};
+$('done').onclick=()=>{$('editor').close();change(()=>Object.assign(photo(cropId),cp))};
+function bundle(){return {s,files:s.pics.map(p=>assets.get(p.id).file)}}
+function save(){clearTimeout(timer);let keep=new Set([s,...past,...future].flatMap(v=>v.pics.map(p=>p.id)));for(let id of assets.keys())if(!keep.has(id))assets.delete(id);timer=setTimeout(write,350)}
+function write(){try{let t=db.transaction('draft','readwrite');t.objectStore('draft').put(bundle(),'current');t.oncomplete=()=>{$('status').textContent='已自动保存到此浏览器'};t.onabort=failed}catch{failed()}}
+function failed(){$('status').textContent='自动保存不可用，请手动备份';$('foot').textContent='请手动备份'}
+async function hydrate(data){let a=data.s;if(!a||a.m.length!==81||a.a.length!==81||a.pics.length!==data.files.length||!/^#[a-f0-9]{6}$/i.test(a.bg)||!/^\d{4}$/.test(a.year))throw Error('工程格式不正确');
+let ids=new Set();for(let [i,p] of a.pics.entries()){$('msg').textContent='恢复照片 '+(i+1)+' / '+a.pics.length;let f=data.files[i];if(!f||await digest(f)!==p.id||![p.x,p.y,p.r,p.z].every(Number.isFinite)||p.z<1||p.z>5||p.r<0||p.r>3||ids.has(p.id))throw Error('工程数据损坏');ids.add(p.id);await make(f,p.id)}
+if(a.a.some((id,i)=>id&&(!ids.has(id)||a.m[i])))throw Error('照片缺失');past=[];future=[];s=a;sel=-1;editing=false;draw()}
+function init(){draw();try{let req=indexedDB.open('shinian-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('draft');req.onerror=failed;req.onsuccess=()=>{db=req.result;let r=db.transaction('draft').objectStore('draft').get('current');r.onerror=failed;r.onsuccess=()=>{if(r.result&&!s.pics.length&&!past.length)work(async()=>{await hydrate(r.result);$('status').textContent='已恢复本地草稿'});else $('status').textContent='自动保存已开启'}}}catch{failed()}}
+$('clear').onclick=()=>{if(confirm('清空当前作品和撤销记录？')){let template=s.template;s=fresh();s.template=template;past=[];future=[];sel=-1;editing=false;draw();save();write()}};
+function link(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);urls.push(a.href);a.download=name;a.textContent=name+' · '+(blob.size/1048576).toFixed(1)+' MB';return a}
+$('backup').onclick=()=>{let {s:state,files}=bundle(),h=new TextEncoder().encode(JSON.stringify({s:state,sizes:files.map(f=>f.size)}));link(new Blob([new Uint32Array([h.length]),h,...files]),s.year+'.yeargrid').click()};
+$('restore').onclick=()=>$('project').click();$('project').onchange=e=>{let f=e.target.files[0];e.target.value='';if(!f||!confirm('用备份替换当前作品？'))return;work(async()=>{let n=new DataView(await f.slice(0,4).arrayBuffer()).getUint32(0,true);if(n>1e7)throw Error('文件格式不正确');let data=JSON.parse(await f.slice(4,n+4).text()),pos=n+4;data.files=data.sizes.map(l=>f.slice(pos,pos+=l));await hydrate(data);save()})};
+const size=()=>+ $('size').value||+$('custom').value;
+function estimate(){let n=size(),max=Math.ceil(n*n*9*4/1048576);$('estimate').textContent='每格 '+Math.floor(n/3)+' px · 九张未编码像素约 '+max+' MiB，PNG 实际大小随画面变化。'}
+$('size').onchange=()=>{$('custom').hidden=!!+$('size').value;estimate()};$('custom').oninput=estimate;
+const table=range(256).map(x=>{for(let i=0;i<8;i++)x=x&1?0xedb88320^(x>>>1):x>>>1;return x});
+async function zip(items){let parts=[],dir=[],offset=0,ds=0;
+for(let [name,blob] of items){let crc=-1;for(let x of new Uint8Array(await blob.arrayBuffer()))crc=table[(crc^x)&255]^(crc>>>8);
+function head(central){let buf=new Uint8Array((central?46:30)+name.length),v=new DataView(buf.buffer),i=0,w=(x,n=2)=>{v['setUint'+n*8](i,x,true);i+=n};w(central?0x02014b50:0x04034b50,4);if(central)w(20);w(20);w(0);w(0);w(0);w(33);w(~crc,4);w(blob.size,4);w(blob.size,4);w(name.length);w(0);if(central){i+=10;w(offset,4)}buf.set(new TextEncoder().encode(name),i);return buf}
+let l=head(false),d=head(true);parts.push(l,blob);dir.push(d);ds+=d.length;offset+=l.length+blob.size}
+let end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,items.length,true);end.setUint16(10,items.length,true);end.setUint32(12,ds,true);end.setUint32(16,offset,true);return new Blob([...parts,...dir,end],{type:'application/zip'})}
+async function generate(k){let n=size(),all=k===-1,side=all?Math.min(6480,n*3):n,unit=side/(all?9:3),list=[];let canvas=document.createElement('canvas');canvas.width=canvas.height=side;let ctx=canvas.getContext('2d');
+for(let t of k===-2?range(9):[k]){ctx.fillStyle=s.bg;ctx.fillRect(0,0,side,side);
+for(let j of range(all?81:9)){let i=all?j:Math.floor(t/3)*27+t%3*3+Math.floor(j/3)*9+j%3,id=s.a[i];if(!id)continue;$('msg').textContent=all?'合成方图 '+(j+1)+' / 81':'绘制第 '+(t+1)+' 张 · '+(j+1)+' / 9';let im=await createImageBitmap(assets.get(id).file);try{paint(ctx,im,photo(id),j%(all?9:3)*unit,Math.floor(j/(all?9:3))*unit,unit)}finally{im.close()}}
+let blob=await new Promise(r=>canvas.toBlob(r,'image/png'));if(!blob)throw Error('请降低导出尺寸');list.push([all?s.year+'-full.png':'0'+(t+1)+'.png',blob])}
+canvas.width=1;let box=$('downloads');if(k===-2){$('msg').textContent='正在打包…';box.append(link(await zip(list),s.year+'-9.zip'))}for(let [name,b] of list)box.append(link(b,name));$('progress').textContent='已生成，点击文件名下载。'}
+$('exportBtn').onclick=()=>{let n=size();if(!Number.isInteger(n)||n%3||n<300||n>6000)return alert('单张边长请用 300 至 6000 内的 3 的倍数');urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('downloads').replaceChildren();$('progress').textContent='单张 '+n+' px · 完整方图 '+Math.min(6480,n*3)+' px';$('out').showModal()};
+$('zipBtn').onclick=()=>work(()=>generate(-2));$('whole').onclick=()=>work(()=>generate(-1));range(9).forEach(i=>$('singles').append(btn('0'+(i+1),()=>work(()=>generate(i)))));init()
+</script></html>
